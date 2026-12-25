@@ -28,7 +28,7 @@ function sanitizeUser(u) {
   return safe;
 }
 
-router.post('/signup', async (req, res) => {
+async function handleSignup(req, res) {
   try {
     const { email, password, name, username, branch, year } = req.body;
     if (!email || !password || !name || !username) {
@@ -66,7 +66,10 @@ router.post('/signup', async (req, res) => {
   } catch (err) {
     return res.status(500).json({ error: 'Signup failed' });
   }
-});
+}
+
+router.post('/signup', handleSignup);
+router.post('/register', handleSignup);
 
 router.post('/login', async (req, res) => {
   try {

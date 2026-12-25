@@ -1,23 +1,38 @@
 import { useEffect, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
-import { BookOpen, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
+import { BookOpen, CheckCircle2, RotateCcw, Sparkles, Lightbulb, ArrowRight, Award } from 'lucide-react';
 import { LESSONS } from '../data/lessons';
 import { useAuth } from '../context/AuthContext';
 import PgnViewer from '../components/PgnViewer';
 
+const TRACKS = ['Openings', 'Tactics', 'Endgames'];
+
 export default function LearnPage() {
-  const { API_URL } = useAuth();
-  const [selectedIdx, setSelectedIdx] = useState(0);
-  const lesson = LESSONS[selectedIdx];
+  const { user, token, refreshUser, API_URL } = useAuth();
+  const [activeTrack, setActiveTrack] = useState('Openings');
+  const trackLessons = LESSONS.filter((l) => l.track === activeTrack);
+  const [selectedId, setSelectedId] = useState(trackLessons[0].id);
+  const lesson = LESSONS.find((l) => l.id === selectedId) || trackLessons[0];
+
   const [fen, setFen] = useState(lesson.fen);
   const [status, setStatus] = useState('idle'); // idle, solved, wrong
+  const [showHint, setShowHint] = useState(false);
+  const [completedIds, setCompletedIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('cc_mastered') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
   const [recentGames, setRecentGames] = useState([]);
   const [selectedGame, setSelectedGame] = useState(null);
 
   useEffect(() => {
     setFen(lesson.fen);
     setStatus('idle');
+    setShowHint(false);
   }, [lesson]);
 
   useEffect(() => {
@@ -30,6 +45,25 @@ export default function LearnPage() {
       .catch(() => {});
   }, [API_URL]);
 
+  const markMastered = async (id) => {
+    if (completedIds.includes(id)) return;
+    const updated = [...completedIds, id];
+    setCompletedIds(updated);
+    localStorage.setItem('cc_mastered', JSON.stringify(updated));
+
+    if (updated.length >= LESSONS.length && user && token) {
+      await fetch(`${API_URL}/api/users/me/badge`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ badge: 'Tactics Scholar' }),
+      });
+      refreshUser();
+    }
+  };
+
   const handleDrop = (source, target) => {
     if (status === 'solved') return false;
     const c = new Chess(fen);
@@ -39,6 +73,7 @@ export default function LearnPage() {
       if (source === lesson.solution.from && target === lesson.solution.to) {
         setFen(c.fen());
         setStatus('solved');
+        markMastered(lesson.id);
         return true;
       } else {
         setStatus('wrong');
@@ -49,35 +84,95 @@ export default function LearnPage() {
     }
   };
 
+  const handleNextLesson = () => {
+    const idx = trackLessons.findIndex((l) => l.id === lesson.id);
+    if (idx < trackLessons.length - 1) {
+      setSelectedId(trackLessons[idx + 1].id);
+    } else {
+      const nextTrackIdx = (TRACKS.indexOf(activeTrack) + 1) % TRACKS.length;
+      const nextTrack = TRACKS[nextTrackIdx];
+      setActiveTrack(nextTrack);
+      setSelectedId(LESSONS.find((l) => l.track === nextTrack).id);
+    }
+  };
+
+  const progressPct = Math.round((completedIds.length / LESSONS.length) * 100);
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-10">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center">
-          <BookOpen className="w-5 h-5 text-purple-400" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center">
+            <BookOpen className="w-5 h-5 text-purple-400" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-white">Interactive Learning Hub</h1>
+            <p className="text-xs text-zinc-400">Master Openings, Tactics & Endgames to earn the Tactics Scholar badge</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold text-white">Interactive Learning Hub</h1>
-          <p className="text-xs text-zinc-400">Master tactical motifs and review campus games move-by-move</p>
+
+        {/* Progress Tracker */}
+        <div className="glass rounded-xl px-4 py-2.5 min-w-[220px]">
+          <div className="flex items-center justify-between text-xs mb-1.5">
+            <span className="text-zinc-400 flex items-center gap-1">
+              <Award className="w-3.5 h-3.5 text-purple-400" /> Progress
+            </span>
+            <span className="font-mono font-bold text-white">
+              {completedIds.length} / {LESSONS.length} Mastered
+            </span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-surface-950 overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-purple-500 to-emerald-400 transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
         </div>
       </div>
 
-      {/* Tactical Lessons */}
+      {/* Track Tabs */}
+      <div className="flex gap-2 bg-surface-900/70 p-1 rounded-xl border border-white/10 w-fit">
+        {TRACKS.map((track) => (
+          <button
+            key={track}
+            onClick={() => {
+              setActiveTrack(track);
+              setSelectedId(LESSONS.find((l) => l.track === track).id);
+            }}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+              activeTrack === track
+                ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40'
+                : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            {track}
+          </button>
+        ))}
+      </div>
+
+      {/* Interactive Lesson Board */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 space-y-2.5">
-          {LESSONS.map((l, idx) => (
-            <button
-              key={l.id}
-              onClick={() => setSelectedIdx(idx)}
-              className={`w-full text-left p-4 rounded-xl border transition-all ${
-                selectedIdx === idx
-                  ? 'glass border-purple-500/50 bg-purple-500/10'
-                  : 'glass glass-hover border-white/10'
-              }`}
-            >
-              <div className="text-[11px] font-mono text-purple-300">{l.category}</div>
-              <div className="text-sm font-semibold text-white mt-0.5">{l.title}</div>
-            </button>
-          ))}
+          {trackLessons.map((l) => {
+            const done = completedIds.includes(l.id);
+            return (
+              <button
+                key={l.id}
+                onClick={() => setSelectedId(l.id)}
+                className={`w-full text-left p-4 rounded-xl border transition-all flex items-center justify-between ${
+                  lesson.id === l.id
+                    ? 'glass border-purple-500/50 bg-purple-500/10'
+                    : 'glass glass-hover border-white/10'
+                }`}
+              >
+                <div>
+                  <div className="text-[11px] font-mono text-purple-300">{l.category}</div>
+                  <div className="text-sm font-semibold text-white mt-0.5">{l.title}</div>
+                </div>
+                {done && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
+              </button>
+            );
+          })}
         </div>
 
         <div className="lg:col-span-8 glass rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
@@ -98,9 +193,15 @@ export default function LearnPage() {
               </div>
             )}
 
+            {showHint && status !== 'solved' && (
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+                <strong>Hint:</strong> {lesson.hint}
+              </div>
+            )}
+
             {status === 'wrong' && (
               <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300">
-                Not quite! Look for forcing checks, captures, or attacks on undefended squares.
+                Not quite! Try again or use a hint.
               </div>
             )}
 
@@ -108,22 +209,38 @@ export default function LearnPage() {
               <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 space-y-2">
                 <div className="flex items-center gap-2 text-emerald-300 font-semibold text-sm">
                   <CheckCircle2 className="w-4 h-4" />
-                  Correct!
+                  Mastered!
                 </div>
                 <p className="text-xs text-zinc-200 leading-relaxed">{lesson.explanation}</p>
               </div>
             )}
 
-            <button
-              onClick={() => {
-                setFen(lesson.fen);
-                setStatus('idle');
-              }}
-              className="px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset Position
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => setShowHint((h) => !h)}
+                className="px-3.5 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-medium text-amber-300 flex items-center gap-1.5"
+              >
+                <Lightbulb className="w-3.5 h-3.5" />
+                Hint
+              </button>
+              <button
+                onClick={() => {
+                  setFen(lesson.fen);
+                  setStatus('idle');
+                }}
+                className="px-3.5 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset
+              </button>
+              <button
+                onClick={handleNextLesson}
+                className="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-white text-xs font-semibold flex items-center gap-1.5 ml-auto"
+              >
+                Next Puzzle
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>

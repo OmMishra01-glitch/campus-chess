@@ -320,7 +320,10 @@ export const repo = {
             userId: p.userId,
             username: u?.username || 'Player',
             name: u?.name || 'Player',
+            branch: u?.branch || 'CSE',
+            year: u?.year || 1,
             elo: u?.elo || 500,
+            tags: u?.tags || [],
             score: p.score,
             gamesPlayed: p.gamesPlayed,
             winStreak: p.winStreak,
@@ -340,6 +343,40 @@ export const repo = {
       t.participants.push({ userId, score: 0, gamesPlayed: 0, winStreak: 0 });
     }
     return t;
+  },
+
+  leaveTournament(tournamentId, userId) {
+    const t = tournaments.find((item) => item.id === tournamentId);
+    if (!t) return null;
+    t.participants = t.participants.filter((p) => p.userId !== userId);
+    return t;
+  },
+
+  createTournament({ title, description, timeControl = '3+2', durationMinutes = 60, collegeId = 'hbtu-kanpur' }) {
+    const nowMs = Date.now();
+    const t = {
+      id: `t-${nowMs}`,
+      title,
+      description: description || `${timeControl} Arena Tournament`,
+      timeControl,
+      status: 'active',
+      startsAt: new Date(nowMs).toISOString(),
+      endsAt: new Date(nowMs + Number(durationMinutes) * 60 * 1000).toISOString(),
+      winnerId: null,
+      collegeId,
+      participants: [],
+    };
+    tournaments.unshift(t);
+    return t;
+  },
+
+  awardBadge(userId, badge) {
+    const u = this.getUserById(userId);
+    if (!u) return null;
+    if (!u.tags.includes(badge)) {
+      u.tags.push(badge);
+    }
+    return u;
   },
 
   recordTournamentResult(tournamentId, whiteId, blackId, result) {
