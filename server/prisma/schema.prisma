@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model College {
+  id        String   @id @default(cuid())
+  name      String
+  shortName String
+  domain    String   @unique
+  city      String
+  createdAt DateTime @default(now())
+
+  users       User[]
+  tournaments Tournament[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  username     String   @unique
+  branch       String   @default("CSE")
+  year         Int      @default(2)
+  elo          Int      @default(500)
+  peakElo      Int      @default(500)
+  gamesPlayed  Int      @default(0)
+  wins         Int      @default(0)
+  losses       Int      @default(0)
+  draws        Int      @default(0)
+  winStreak    Int      @default(0)
+  bestStreak   Int      @default(0)
+  tags         String[] @default([])
+  collegeId    String
+  college      College  @relation(fields: [collegeId], references: [id])
+  createdAt    DateTime @default(now())
+
+  whiteGames     Game[]                  @relation("WhitePlayer")
+  blackGames     Game[]                  @relation("BlackPlayer")
+  participations TournamentParticipant[]
+}
+
+model Game {
+  id             String   @id @default(cuid())
+  roomCode       String   @unique
+  whiteId        String?
+  blackId        String?
+  white          User?    @relation("WhitePlayer", fields: [whiteId], references: [id])
+  black          User?    @relation("BlackPlayer", fields: [blackId], references: [id])
+  timeControl    String   @default("3+2")
+  fen            String   @default("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+  pgn            String   @default("")
+  status         String   @default("waiting") // waiting, active, completed, aborted
+  result         String?  // 1-0, 0-1, 1/2-1/2
+  resultReason   String?  // checkmate, timeout, resignation, stalemate, draw
+  whiteEloBefore Int?
+  blackEloBefore Int?
+  whiteEloDelta  Int?
+  blackEloDelta  Int?
+  tournamentId   String?
+  createdAt      DateTime @default(now())
+  endedAt        DateTime?
+}
+
+model Tournament {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  timeControl String   @default("3+2")
+  status      String   @default("upcoming") // upcoming, active, completed
+  startsAt    DateTime
+  endsAt      DateTime
+  winnerId    String?
+  collegeId   String
+  college     College  @relation(fields: [collegeId], references: [id])
+  createdAt   DateTime @default(now())
+
+  participants TournamentParticipant[]
+}
+
+model TournamentParticipant {
+  id           String     @id @default(cuid())
+  tournamentId String
+  userId       String
+  score        Int        @default(0)
+  gamesPlayed  Int        @default(0)
+  winStreak    Int        @default(0)
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  user         User       @relation(fields: [userId], references: [id])
+
+  @@unique([tournamentId, userId])
+}

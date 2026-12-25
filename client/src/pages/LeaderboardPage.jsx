@@ -1,0 +1,125 @@
+import { useEffect, useState } from 'react';
+import { BarChart3 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import PlayerBadges from '../components/PlayerBadges';
+
+export default function LeaderboardPage() {
+  const { API_URL } = useAuth();
+  const [players, setPlayers] = useState([]);
+  const [colleges, setColleges] = useState([]);
+  const [collegeId, setCollegeId] = useState('hbtu-kanpur');
+  const [branch, setBranch] = useState('all');
+  const [year, setYear] = useState('all');
+
+  useEffect(() => {
+    fetch(`${API_URL}/api/colleges`)
+      .then((r) => r.json())
+      .then((d) => setColleges(d.colleges || []))
+      .catch(() => {});
+  }, [API_URL]);
+
+  useEffect(() => {
+    const params = new URLSearchParams({ collegeId, branch, year });
+    fetch(`${API_URL}/api/leaderboard?${params.toString()}`)
+      .then((r) => r.json())
+      .then((d) => setPlayers(d.leaderboard || []))
+      .catch(() => {});
+  }, [API_URL, collegeId, branch, year]);
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+            <BarChart3 className="w-5 h-5 text-emerald-400" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-white">Campus Leaderboard</h1>
+            <p className="text-xs text-zinc-400">Filterable by college, branch, and academic year</p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <select
+            value={collegeId}
+            onChange={(e) => setCollegeId(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-xs text-white focus:outline-none"
+          >
+            {colleges.map((c) => (
+              <option key={c.id} value={c.id}>{c.shortName}</option>
+            ))}
+          </select>
+          <select
+            value={branch}
+            onChange={(e) => setBranch(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-xs text-white focus:outline-none"
+          >
+            <option value="all">All Branches</option>
+            {['CSE', 'IT', 'ECE', 'EE', 'ME', 'CE', 'CHE'].map((b) => (
+              <option key={b} value={b}>{b}</option>
+            ))}
+          </select>
+          <select
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-xs text-white focus:outline-none"
+          >
+            <option value="all">All Years</option>
+            {[1, 2, 3, 4].map((y) => (
+              <option key={y} value={y}>Year {y}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="glass rounded-2xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-white/10 text-xs text-zinc-400 bg-surface-950/50">
+                <th className="py-3 px-4">Rank</th>
+                <th className="py-3 px-4">Player</th>
+                <th className="py-3 px-4">Branch / Year</th>
+                <th className="py-3 px-4">Elo</th>
+                <th className="py-3 px-4">Peak</th>
+                <th className="py-3 px-4">W / L / D</th>
+                <th className="py-3 px-4">Titles & Badges</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {players.map((p) => (
+                <tr key={p.id} className="hover:bg-white/5 transition-colors">
+                  <td className="py-3.5 px-4 font-mono font-bold text-zinc-400">#{p.rank}</td>
+                  <td className="py-3.5 px-4">
+                    <div className="font-semibold text-white">{p.name}</div>
+                    <div className="text-xs text-zinc-500">@{p.username}</div>
+                  </td>
+                  <td className="py-3.5 px-4 text-xs text-zinc-300">
+                    {p.branch} • Year {p.year}
+                  </td>
+                  <td className="py-3.5 px-4 font-mono font-bold text-emerald-400">{p.elo}</td>
+                  <td className="py-3.5 px-4 font-mono text-zinc-400">{p.peakElo}</td>
+                  <td className="py-3.5 px-4 font-mono text-xs text-zinc-300">
+                    <span className="text-emerald-400">{p.wins}</span> /{' '}
+                    <span className="text-rose-400">{p.losses}</span> /{' '}
+                    <span className="text-zinc-400">{p.draws}</span>
+                  </td>
+                  <td className="py-3.5 px-4">
+                    <PlayerBadges elo={p.elo} tags={p.tags} />
+                  </td>
+                </tr>
+              ))}
+              {players.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-zinc-500 text-sm">
+                    No players match the selected filters.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
