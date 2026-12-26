@@ -13,6 +13,12 @@ server/dist/
 server/.env
 client/.env
 
+# Android / Capacitor build artifacts
+client/android/app/build/
+client/android/.gradle/
+client/android/local.properties
+*.apk
+
 # Logs & OS
 *.log
 .DS_Store
