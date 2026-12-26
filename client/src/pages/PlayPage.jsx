@@ -96,7 +96,7 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
       setQueuing(false);
       setError('');
       setReviewStep(null);
-      setPremove(null);
+      setPremoveQueue([]);
       setSelectedSquare(null);
     };
     const onMatchFound = (room) => {
@@ -104,7 +104,7 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
       setQueuing(false);
       setError('');
       setReviewStep(null);
-      setPremove(null);
+      setPremoveQueue([]);
       setSelectedSquare(null);
     };
     const onGameStarted = (room) => setActiveGameRoom(room);
@@ -147,7 +147,7 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
     const onGameOver = (room) => {
       setActiveGameRoom(room);
       setShowGameOver(true);
-      setPremove(null);
+      setPremoveQueue([]);
       playChessSound('gameOver', soundEnabled);
       refreshUser();
     };
@@ -417,7 +417,7 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
     }
 
     return styles;
-  }, [activeGameRoom, selectedSquare, premove, displayedFen, reviewStep, isMyTurn]);
+  }, [activeGameRoom, selectedSquare, premoveQueue, rightClickedSquares, displayedFen, reviewStep, isMyTurn]);
 
   const copyChallengeLink = () => {
     if (!activeGameRoom) return;
