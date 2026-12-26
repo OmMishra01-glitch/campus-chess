@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, Crown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { BRANCH_GROUPS, YEAR_OPTIONS } from '../constants/branches';
 
 export default function AuthModal({ onClose }) {
   const { login, signup } = useAuth();
@@ -89,14 +90,20 @@ export default function AuthModal({ onClose }) {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Branch</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Branch / Programme</label>
                   <select
                     value={branch}
                     onChange={(e) => setBranch(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-surface-950 border border-white/10 text-sm text-white focus:border-emerald-500 focus:outline-none"
                   >
-                    {['CSE', 'IT', 'ECE', 'EE', 'ME', 'CE', 'CHE'].map((b) => (
-                      <option key={b} value={b}>{b}</option>
+                    {BRANCH_GROUPS.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.options.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                 </div>
@@ -107,8 +114,8 @@ export default function AuthModal({ onClose }) {
                     onChange={(e) => setYear(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-surface-950 border border-white/10 text-sm text-white focus:border-emerald-500 focus:outline-none"
                   >
-                    {[1, 2, 3, 4].map((y) => (
-                      <option key={y} value={y}>{y} Year</option>
+                    {YEAR_OPTIONS.map((y) => (
+                      <option key={y.value} value={y.value}>{y.label}</option>
                     ))}
                   </select>
                 </div>

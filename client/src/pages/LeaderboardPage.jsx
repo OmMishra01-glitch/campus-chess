@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { BRANCH_GROUPS } from '../constants/branches';
 import PlayerBadges from '../components/PlayerBadges';
 
 export default function LeaderboardPage() {
@@ -79,9 +80,13 @@ export default function LeaderboardPage() {
             onChange={(e) => setBranch(e.target.value)}
             className="px-3 py-2 rounded-xl bg-surface-900 border border-white/10 text-xs text-white focus:outline-none"
           >
-            <option value="all">All Branches</option>
-            {['CSE', 'IT', 'ECE', 'EE', 'ME', 'CE', 'CHE'].map((b) => (
-              <option key={b} value={b}>{b}</option>
+            <option value="all">All Branches & Programmes</option>
+            {BRANCH_GROUPS.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.options.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.value}</option>
+                ))}
+              </optgroup>
             ))}
           </select>
           <select
