@@ -1,23 +1,36 @@
 import { useEffect, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
-import { BookOpen, CheckCircle2, RotateCcw, Sparkles, Lightbulb, ArrowRight, Award } from 'lucide-react';
-import { LESSONS } from '../data/lessons';
+import {
+  BookOpen,
+  CheckCircle2,
+  RotateCcw,
+  Sparkles,
+  Lightbulb,
+  ArrowRight,
+  Award,
+  FlipVertical2,
+} from 'lucide-react';
+import { LESSONS, LEARNING_TIERS } from '../data/lessons';
 import { useAuth } from '../context/AuthContext';
+import { getSavedBoardTheme } from '../utils/boardThemes';
+import { playChessSound } from '../utils/chessSounds';
 import PgnViewer from '../components/PgnViewer';
-
-const TRACKS = ['Openings', 'Tactics', 'Endgames'];
 
 export default function LearnPage() {
   const { user, token, refreshUser, API_URL } = useAuth();
-  const [activeTrack, setActiveTrack] = useState('Openings');
-  const trackLessons = LESSONS.filter((l) => l.track === activeTrack);
-  const [selectedId, setSelectedId] = useState(trackLessons[0].id);
-  const lesson = LESSONS.find((l) => l.id === selectedId) || trackLessons[0];
+  const [activeTier, setActiveTier] = useState('Basics');
+  const tierLessons = LESSONS.filter((l) => l.tier === activeTier);
+  const [selectedId, setSelectedId] = useState(tierLessons[0].id);
+  const lesson = LESSONS.find((l) => l.id === selectedId) || tierLessons[0];
 
   const [fen, setFen] = useState(lesson.fen);
   const [status, setStatus] = useState('idle'); // idle, solved, wrong
   const [showHint, setShowHint] = useState(false);
+  const [flipped, setFlipped] = useState(false);
+  const boardTheme = getSavedBoardTheme();
+  const soundEnabled = localStorage.getItem('cc_sound') !== 'false';
+
   const [completedIds, setCompletedIds] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('cc_mastered') || '[]');
@@ -73,10 +86,12 @@ export default function LearnPage() {
       if (source === lesson.solution.from && target === lesson.solution.to) {
         setFen(c.fen());
         setStatus('solved');
+        playChessSound('capture', soundEnabled);
         markMastered(lesson.id);
         return true;
       } else {
         setStatus('wrong');
+        playChessSound('check', soundEnabled);
         return false;
       }
     } catch {
@@ -85,17 +100,18 @@ export default function LearnPage() {
   };
 
   const handleNextLesson = () => {
-    const idx = trackLessons.findIndex((l) => l.id === lesson.id);
-    if (idx < trackLessons.length - 1) {
-      setSelectedId(trackLessons[idx + 1].id);
+    const idx = tierLessons.findIndex((l) => l.id === lesson.id);
+    if (idx < tierLessons.length - 1) {
+      setSelectedId(tierLessons[idx + 1].id);
     } else {
-      const nextTrackIdx = (TRACKS.indexOf(activeTrack) + 1) % TRACKS.length;
-      const nextTrack = TRACKS[nextTrackIdx];
-      setActiveTrack(nextTrack);
-      setSelectedId(LESSONS.find((l) => l.track === nextTrack).id);
+      const nextTierIdx = (LEARNING_TIERS.indexOf(activeTier) + 1) % LEARNING_TIERS.length;
+      const nextTier = LEARNING_TIERS[nextTierIdx];
+      setActiveTier(nextTier);
+      setSelectedId(LESSONS.find((l) => l.tier === nextTier).id);
     }
   };
 
+  const learningRating = 500 + completedIds.length * 25;
   const progressPct = Math.round((completedIds.length / LESSONS.length) * 100);
 
   return (
@@ -106,8 +122,11 @@ export default function LearnPage() {
             <BookOpen className="w-5 h-5 text-purple-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">Interactive Learning Hub</h1>
-            <p className="text-xs text-zinc-400">Master Openings, Tactics & Endgames to earn the Tactics Scholar badge</p>
+            <h1 className="text-2xl font-bold text-white">4-Tier Learning Hub</h1>
+            <p className="text-xs text-zinc-400">
+              Basics → Intermediate → High → Legend • Learning Rating:{' '}
+              <span className="font-mono font-bold text-purple-300">{learningRating}</span>
+            </p>
           </div>
         </div>
 
@@ -130,22 +149,22 @@ export default function LearnPage() {
         </div>
       </div>
 
-      {/* Track Tabs */}
-      <div className="flex gap-2 bg-surface-900/70 p-1 rounded-xl border border-white/10 w-fit">
-        {TRACKS.map((track) => (
+      {/* 4 Tier Tabs */}
+      <div className="flex flex-wrap gap-2 bg-surface-900/70 p-1 rounded-xl border border-white/10 w-fit">
+        {LEARNING_TIERS.map((tier) => (
           <button
-            key={track}
+            key={tier}
             onClick={() => {
-              setActiveTrack(track);
-              setSelectedId(LESSONS.find((l) => l.track === track).id);
+              setActiveTier(tier);
+              setSelectedId(LESSONS.find((l) => l.tier === tier).id);
             }}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTrack === track
+              activeTier === tier
                 ? 'bg-purple-500/20 text-purple-200 border border-purple-500/40'
                 : 'text-zinc-400 hover:text-white'
             }`}
           >
-            {track}
+            {tier}
           </button>
         ))}
       </div>
@@ -153,7 +172,7 @@ export default function LearnPage() {
       {/* Interactive Lesson Board */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 space-y-2.5">
-          {trackLessons.map((l) => {
+          {tierLessons.map((l) => {
             const done = completedIds.includes(l.id);
             return (
               <button
@@ -177,12 +196,19 @@ export default function LearnPage() {
 
         <div className="lg:col-span-8 glass rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
           <div className="rounded-xl overflow-hidden border border-white/10">
-            <Chessboard position={fen} onPieceDrop={handleDrop} />
+            <Chessboard
+              position={fen}
+              onPieceDrop={handleDrop}
+              boardOrientation={flipped ? 'black' : 'white'}
+              animationDuration={150}
+              customDarkSquareStyle={{ backgroundColor: boardTheme.dark }}
+              customLightSquareStyle={{ backgroundColor: boardTheme.light }}
+            />
           </div>
 
           <div className="space-y-4">
             <div>
-              <span className="text-xs font-mono text-purple-400">{lesson.category}</span>
+              <span className="text-xs font-mono text-purple-400">{lesson.tier} • {lesson.category}</span>
               <h2 className="text-xl font-bold text-white mt-1">{lesson.title}</h2>
             </div>
 
@@ -209,7 +235,7 @@ export default function LearnPage() {
               <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 space-y-2">
                 <div className="flex items-center gap-2 text-emerald-300 font-semibold text-sm">
                   <CheckCircle2 className="w-4 h-4" />
-                  Mastered!
+                  Mastered! (+25 Learning Rating)
                 </div>
                 <p className="text-xs text-zinc-200 leading-relaxed">{lesson.explanation}</p>
               </div>
@@ -217,8 +243,15 @@ export default function LearnPage() {
 
             <div className="flex flex-wrap gap-2">
               <button
+                onClick={() => setFlipped((f) => !f)}
+                className="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5"
+              >
+                <FlipVertical2 className="w-3.5 h-3.5 text-emerald-400" />
+                Flip
+              </button>
+              <button
                 onClick={() => setShowHint((h) => !h)}
-                className="px-3.5 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-medium text-amber-300 flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-medium text-amber-300 flex items-center gap-1.5"
               >
                 <Lightbulb className="w-3.5 h-3.5" />
                 Hint
@@ -228,7 +261,7 @@ export default function LearnPage() {
                   setFen(lesson.fen);
                   setStatus('idle');
                 }}
-                className="px-3.5 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Reset
@@ -237,7 +270,7 @@ export default function LearnPage() {
                 onClick={handleNextLesson}
                 className="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-white text-xs font-semibold flex items-center gap-1.5 ml-auto"
               >
-                Next Puzzle
+                Next
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

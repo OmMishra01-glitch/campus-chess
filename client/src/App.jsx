@@ -6,6 +6,7 @@ import AuthModal from './components/AuthModal';
 import DashboardPage from './pages/DashboardPage';
 import PlayPage from './pages/PlayPage';
 import LearnPage from './pages/LearnPage';
+import PuzzlesPage from './pages/PuzzlesPage';
 import TournamentsPage from './pages/TournamentsPage';
 import LeaderboardPage from './pages/LeaderboardPage';
 import ProfilePage from './pages/ProfilePage';
@@ -53,6 +54,7 @@ function AppShell() {
           />
         )}
         {activeTab === 'learn' && <LearnPage />}
+        {activeTab === 'puzzles' && <PuzzlesPage />}
         {activeTab === 'tournaments' && (
           <TournamentsPage
             onOpenAuth={() => setShowAuth(true)}

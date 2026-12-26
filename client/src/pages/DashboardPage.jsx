@@ -162,7 +162,7 @@ export default function DashboardPage({ onNavigate, onOpenAuth, onMatchStarted }
             </p>
           </div>
           <button
-            onClick={() => onNavigate('learn')}
+            onClick={() => onNavigate('puzzles')}
             className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
           >
             Solve Today’s Puzzle <ArrowRight className="w-4 h-4" />
