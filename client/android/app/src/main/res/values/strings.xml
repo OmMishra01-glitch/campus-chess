@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Campus Chess</string>
+    <string name="title_activity_main">Campus Chess</string>
+    <string name="package_name">in.ac.hbtu.campuschess</string>
+    <string name="custom_url_scheme">in.ac.hbtu.campuschess</string>
+</resources>

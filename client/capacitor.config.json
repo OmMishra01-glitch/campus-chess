@@ -1,0 +1,13 @@
+{
+  "appId": "in.ac.hbtu.campuschess",
+  "appName": "Campus Chess",
+  "webDir": "dist",
+  "backgroundColor": "#0f172a",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0f172a"
+  }
+}
