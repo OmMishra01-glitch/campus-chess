@@ -1,4 +1,5 @@
-import { Trophy, TrendingUp, TrendingDown, RotateCcw } from 'lucide-react';
+import { Trophy, TrendingUp, TrendingDown, RotateCcw, Share2 } from 'lucide-react';
+import { downloadWinCard } from '../utils/winCard';
 
 export default function GameOverModal({ game, userId, onClose, onNewGame, onRematch }) {
   if (!game || game.status !== 'completed') return null;
@@ -51,13 +52,29 @@ export default function GameOverModal({ game, userId, onClose, onNewGame, onRema
           </div>
         )}
 
-        <div className="mt-6 flex gap-2.5">
+        <div className="mt-6 flex flex-wrap gap-2">
           <button
             onClick={onClose}
             className="flex-1 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-zinc-200 text-xs font-medium transition-colors"
           >
-            Analyze
+            Review Game
           </button>
+          {headline === 'Victory!' && myNewElo && (
+            <button
+              onClick={() =>
+                downloadWinCard({
+                  playerName: isWhite ? game.white?.name : game.black?.name,
+                  username: isWhite ? game.white?.username : game.black?.username,
+                  branch: 'HBTU',
+                  eloDelta: myDelta || 0,
+                  newElo: myNewElo,
+                })
+              }
+              className="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold flex items-center gap-1"
+            >
+              <Share2 className="w-3.5 h-3.5" /> Win Card
+            </button>
+          )}
           {onRematch && (
             <button
               onClick={onRematch}

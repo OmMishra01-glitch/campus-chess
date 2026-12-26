@@ -17,6 +17,33 @@ import { getSavedBoardTheme } from '../utils/boardThemes';
 import { playChessSound } from '../utils/chessSounds';
 import PgnViewer from '../components/PgnViewer';
 
+const TIER_VIDEOS = {
+  Basics: {
+    range: '0–500 Elo',
+    title: 'Chessbrah — Building Habits (0–500 Elo)',
+    embedId: 'ibDX4ReEikQ',
+    url: 'https://www.youtube.com/watch?v=ibDX4ReEikQ',
+  },
+  Intermediate: {
+    range: '500–1000 Elo',
+    title: 'Chessbrah — Building Habits (500–600 Elo) & Principles',
+    embedId: 'K82MVHQjmZ4',
+    url: 'https://www.youtube.com/watch?v=K82MVHQjmZ4',
+  },
+  High: {
+    range: '1000–1500 Elo',
+    title: 'Openings, Thought Process & Speedrun Mastery',
+    embedId: 'ibDX4ReEikQ',
+    url: 'https://www.youtube.com/watch?v=ibDX4ReEikQ',
+  },
+  Legend: {
+    range: '1500–2000+ Elo',
+    title: 'Chessbrah — Endgames & Calculation (1700–1800 Elo)',
+    embedId: 'YKfuOYGhA7k',
+    url: 'https://www.youtube.com/watch?v=YKfuOYGhA7k',
+  },
+};
+
 export default function LearnPage() {
   const { user, token, refreshUser, API_URL } = useAuth();
   const [activeTier, setActiveTier] = useState('Basics');
@@ -85,7 +112,7 @@ export default function LearnPage() {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ badge: 'Tactics Scholar' }),
+          body: JSON.stringify({ badge: 'HBTU Scholar' }),
         });
       }
       refreshUser();
@@ -183,6 +210,38 @@ export default function LearnPage() {
           </button>
         ))}
       </div>
+
+      {/* Curated YouTube Roadmap Video for Active Tier */}
+      {TIER_VIDEOS[activeTier] && (
+        <div className="glass rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div className="lg:col-span-5 space-y-2">
+            <span className="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">
+              {TIER_VIDEOS[activeTier].range} Video Lesson
+            </span>
+            <h3 className="text-lg font-bold text-white">{TIER_VIDEOS[activeTier].title}</h3>
+            <p className="text-xs text-zinc-400">
+              Watch the curated masterclass for this Elo bracket, then solve the interactive board lessons below.
+            </p>
+            <a
+              href={TIER_VIDEOS[activeTier].url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block text-xs text-emerald-400 hover:underline pt-1"
+            >
+              Open on YouTube ↗
+            </a>
+          </div>
+          <div className="lg:col-span-7 aspect-video rounded-xl overflow-hidden border border-white/10 bg-black">
+            <iframe
+              className="w-full h-full"
+              src={`https://www.youtube-nocookie.com/embed/${TIER_VIDEOS[activeTier].embedId}`}
+              title={TIER_VIDEOS[activeTier].title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      )}
 
       {/* Interactive Lesson Board */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

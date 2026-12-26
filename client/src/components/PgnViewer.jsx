@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Sparkles, RotateCcw } from 'lucide-react';
-import { evaluateFen, getMoveQualityBadge } from '../utils/chessEval';
+import { evaluateFen, getMoveQualityBadge, computeAccuracy } from '../utils/chessEval';
 import { getSavedBoardTheme } from '../utils/boardThemes';
 import { detectOpening } from '../utils/openings';
 
@@ -11,18 +11,20 @@ export default function PgnViewer({ pgn, title }) {
   const [retryFen, setRetryFen] = useState(null);
   const boardTheme = getSavedBoardTheme();
 
-  const { fens, moves, evals } = useMemo(() => {
+  const { fens, moves, evals, whiteAcc, blackAcc } = useMemo(() => {
     const c = new Chess();
     try {
       c.loadPgn(pgn || '');
     } catch {
-      return { fens: [new Chess().fen()], moves: [], evals: [0] };
+      return { fens: [new Chess().fen()], moves: [], evals: [0], whiteAcc: 100, blackAcc: 100 };
     }
     const history = c.history();
     const replay = new Chess();
     const positions = [replay.fen()];
     const scores = [0];
     const blunders = [];
+    const wLosses = [];
+    const bLosses = [];
     for (let i = 0; i < history.length; i++) {
       const prevFen = replay.fen();
       const prevEval = scores[i];
@@ -34,6 +36,9 @@ export default function PgnViewer({ pgn, title }) {
 
       const isWhiteMove = i % 2 === 0;
       const loss = isWhiteMove ? Math.max(0, prevEval - currEval) : Math.max(0, currEval - prevEval);
+      if (isWhiteMove) wLosses.push(loss);
+      else bLosses.push(loss);
+
       if (loss > 2.5) {
         blunders.push({
           id: `blunder-${prevFen.slice(0, 20)}-${history[i]}`,
@@ -58,7 +63,13 @@ export default function PgnViewer({ pgn, title }) {
         // ignore storage errors
       }
     }
-    return { fens: positions, moves: history, evals: scores };
+    return {
+      fens: positions,
+      moves: history,
+      evals: scores,
+      whiteAcc: computeAccuracy(wLosses),
+      blackAcc: computeAccuracy(bLosses),
+    };
   }, [pgn]);
 
   const openingName = useMemo(() => detectOpening(moves), [moves]);
@@ -132,6 +143,33 @@ export default function PgnViewer({ pgn, title }) {
           />
         </div>
       </div>
+
+      {analyzeOn && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs px-2 py-1.5 rounded-xl bg-surface-950/70 border border-white/5">
+            <span className="text-zinc-300">White Accuracy: <strong className="font-mono text-emerald-400">{whiteAcc}%</strong></span>
+            <span className="text-zinc-300">Black Accuracy: <strong className="font-mono text-emerald-400">{blackAcc}%</strong></span>
+          </div>
+          {evals.length > 1 && (
+            <svg viewBox="0 0 300 44" className="w-full h-11 rounded-lg bg-surface-950/80 border border-white/5">
+              <line x1="0" y1="22" x2="300" y2="22" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+              <polyline
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="2"
+                points={evals
+                  .map((ev, idx) => {
+                    const x = (idx / Math.max(1, evals.length - 1)) * 290 + 5;
+                    const clamped = Math.max(-8, Math.min(8, ev));
+                    const y = 22 - (clamped / 8) * 18;
+                    return `${x},${y}`;
+                  })
+                  .join(' ')}
+              />
+            </svg>
+          )}
+        </div>
+      )}
 
       {analyzeOn && moveBadge && !retryFen && (
         <div className="flex items-center justify-between px-2">

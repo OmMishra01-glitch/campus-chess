@@ -6,6 +6,7 @@ import { CAMPUS_BOTS, getBotMove } from '../utils/chessBot';
 import { getSavedBoardTheme, getSavedPieceStyle } from '../utils/boardThemes';
 import { playChessSound } from '../utils/chessSounds';
 import { detectOpening } from '../utils/openings';
+import { evaluateFen, computeMaterial } from '../utils/chessEval';
 
 export default function BotsPage() {
   const [selectedBot, setSelectedBot] = useState(CAMPUS_BOTS[0]);
@@ -13,6 +14,7 @@ export default function BotsPage() {
   const [game, setGame] = useState(null); // Chess instance
   const [fen, setFen] = useState(new Chess().fen());
   const [flipped, setFlipped] = useState(false);
+  const [showEval, setShowEval] = useState(true);
   const [resultText, setResultText] = useState('');
 
   const boardTheme = getSavedBoardTheme();
@@ -127,6 +129,8 @@ export default function BotsPage() {
   }
 
   const opening = detectOpening(game.history());
+  const evalScore = showEval ? evaluateFen(fen) : 0;
+  const mat = showEval ? computeMaterial(fen) : { diff: 0 };
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -134,7 +138,10 @@ export default function BotsPage() {
         <div className="glass rounded-xl px-4 py-3 flex items-center justify-between">
           <div>
             <div className="text-sm font-bold text-white">{selectedBot.name} (~{selectedBot.elo})</div>
-            <div className="text-xs text-zinc-400">{opening || 'Standard Game'}</div>
+            <div className="text-xs text-zinc-400">
+              {opening || 'Standard Game'}
+              {showEval && ` • Eval: ${evalScore > 0 ? `+${evalScore}` : evalScore} • Mat: ${mat.diff > 0 ? `+${mat.diff}` : mat.diff}`}
+            </div>
           </div>
           {resultText && (
             <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
@@ -165,6 +172,12 @@ export default function BotsPage() {
             className="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5"
           >
             <FlipVertical2 className="w-4 h-4 text-emerald-400" /> Flip
+          </button>
+          <button
+            onClick={() => setShowEval((e) => !e)}
+            className="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-medium text-zinc-200"
+          >
+            {showEval ? 'Hide Eval' : 'Show Eval'}
           </button>
           <button
             onClick={() => startBotGame(selectedBot, playerColor)}
