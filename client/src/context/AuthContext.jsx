@@ -26,14 +26,32 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, [token]);
 
+  const fetchWithColdStartRetry = async (url, options, attempt = 0) => {
+    try {
+      const res = await fetch(url, options);
+      if ((res.status === 502 || res.status === 503) && attempt < 1) {
+        await new Promise((r) => setTimeout(r, 2500));
+        return fetchWithColdStartRetry(url, options, attempt + 1);
+      }
+      return res;
+    } catch (err) {
+      if (attempt < 1) {
+        await new Promise((r) => setTimeout(r, 2500));
+        return fetchWithColdStartRetry(url, options, attempt + 1);
+      }
+      throw new Error('Waking up HBTU Arena server—please wait 15 seconds and try again.');
+    }
+  };
+
   const login = async (email, password) => {
-    const res = await fetch(`${API_URL}/api/auth/login`, {
+    const cleanEmail = email.trim().toLowerCase();
+    const res = await fetchWithColdStartRetry(`${API_URL}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email: cleanEmail, password }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Login failed');
+    if (!res.ok) throw new Error(data.error || 'Invalid email or password');
     localStorage.setItem('cc_token', data.token);
     setToken(data.token);
     setUser(data.user);
@@ -41,10 +59,16 @@ export function AuthProvider({ children }) {
   };
 
   const signup = async (payload) => {
-    const res = await fetch(`${API_URL}/api/auth/signup`, {
+    const cleanPayload = {
+      ...payload,
+      email: payload.email.trim().toLowerCase(),
+      username: payload.username.trim(),
+      name: payload.name.trim(),
+    };
+    const res = await fetchWithColdStartRetry(`${API_URL}/api/auth/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(cleanPayload),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Signup failed');

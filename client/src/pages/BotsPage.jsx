@@ -101,6 +101,11 @@ export default function BotsPage() {
                 </span>
               </div>
               <p className="text-xs text-zinc-400">{bot.desc}</p>
+              {bot.tip && (
+                <p className="text-[11px] text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">
+                  {bot.tip}
+                </p>
+              )}
               <div className="grid grid-cols-3 gap-2">
                 <button
                   onClick={() => startBotGame(bot, 'w')}

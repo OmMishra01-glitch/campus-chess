@@ -14,6 +14,9 @@ const server = http.createServer(app);
 const ALLOWED_ORIGINS = [
   process.env.CLIENT_URL?.replace(/\/+$/, ''),
   'https://campus-chess-xi.vercel.app',
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
 ].filter(Boolean);
@@ -23,6 +26,7 @@ app.use(
   cors({
     origin: ALLOWED_ORIGINS,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Authorization', 'Content-Type'],
     credentials: true,
   })
 );
