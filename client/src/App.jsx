@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import Navbar from './components/Navbar';
 import AuthModal from './components/AuthModal';
+import DashboardPage from './pages/DashboardPage';
 import PlayPage from './pages/PlayPage';
 import LearnPage from './pages/LearnPage';
 import TournamentsPage from './pages/TournamentsPage';
@@ -10,7 +11,7 @@ import LeaderboardPage from './pages/LeaderboardPage';
 import ProfilePage from './pages/ProfilePage';
 
 function AppShell() {
-  const [activeTab, setActiveTab] = useState('play');
+  const [activeTab, setActiveTab] = useState('home');
   const [showAuth, setShowAuth] = useState(false);
   const [activeGameRoom, setActiveGameRoom] = useState(null);
   const [initialRoomCode, setInitialRoomCode] = useState('');
@@ -33,6 +34,16 @@ function AppShell() {
       />
 
       <main className="flex-1 pb-12">
+        {activeTab === 'home' && (
+          <DashboardPage
+            onNavigate={setActiveTab}
+            onOpenAuth={() => setShowAuth(true)}
+            onMatchStarted={(room) => {
+              setActiveGameRoom(room);
+              setActiveTab('play');
+            }}
+          />
+        )}
         {activeTab === 'play' && (
           <PlayPage
             onOpenAuth={() => setShowAuth(true)}
