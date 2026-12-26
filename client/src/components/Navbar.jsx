@@ -1,4 +1,4 @@
-import { Crown, Home, Swords, BookOpen, Puzzle, Trophy, BarChart3, User, LogOut, LogIn } from 'lucide-react';
+import { Crown, Home, Swords, Bot, BookOpen, Puzzle, Trophy, BarChart3, User, LogOut, LogIn } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 
@@ -9,6 +9,7 @@ export default function Navbar({ activeTab, setActiveTab, onOpenAuth }) {
   const navItems = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'play', label: 'Play', icon: Swords },
+    { id: 'bots', label: 'Bots', icon: Bot },
     { id: 'learn', label: 'Learn', icon: BookOpen },
     { id: 'puzzles', label: 'Puzzles', icon: Puzzle },
     { id: 'tournaments', label: 'Arena', icon: Trophy },

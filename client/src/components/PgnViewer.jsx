@@ -4,6 +4,7 @@ import { Chessboard } from 'react-chessboard';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Sparkles, RotateCcw } from 'lucide-react';
 import { evaluateFen, getMoveQualityBadge } from '../utils/chessEval';
 import { getSavedBoardTheme } from '../utils/boardThemes';
+import { detectOpening } from '../utils/openings';
 
 export default function PgnViewer({ pgn, title }) {
   const [analyzeOn, setAnalyzeOn] = useState(true);
@@ -30,6 +31,7 @@ export default function PgnViewer({ pgn, title }) {
     return { fens: positions, moves: history, evals: scores };
   }, [pgn]);
 
+  const openingName = useMemo(() => detectOpening(moves), [moves]);
   const [step, setStep] = useState(0);
   const currentEval = evals[step] ?? 0;
   const whitePct = Math.min(95, Math.max(5, 50 + currentEval * 6));
@@ -59,7 +61,10 @@ export default function PgnViewer({ pgn, title }) {
   return (
     <div className="glass rounded-2xl p-4 space-y-4">
       <div className="flex items-center justify-between gap-2">
-        {title && <h3 className="text-sm font-semibold text-white truncate">{title}</h3>}
+        <div>
+          {title && <h3 className="text-sm font-semibold text-white truncate">{title}</h3>}
+          {openingName && <div className="text-[11px] text-emerald-400">{openingName}</div>}
+        </div>
         <button
           onClick={() => setAnalyzeOn((a) => !a)}
           className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1 border ${

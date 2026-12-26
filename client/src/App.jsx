@@ -6,6 +6,7 @@ import Navbar from './components/Navbar';
 import AuthModal from './components/AuthModal';
 import DashboardPage from './pages/DashboardPage';
 import PlayPage from './pages/PlayPage';
+import BotsPage from './pages/BotsPage';
 import LearnPage from './pages/LearnPage';
 import PuzzlesPage from './pages/PuzzlesPage';
 import TournamentsPage from './pages/TournamentsPage';
@@ -17,6 +18,7 @@ function AppShell() {
   const [showAuth, setShowAuth] = useState(false);
   const [activeGameRoom, setActiveGameRoom] = useState(null);
   const [initialRoomCode, setInitialRoomCode] = useState('');
+  const [profileUsername, setProfileUsername] = useState(null);
   const [wakingServer, setWakingServer] = useState(false);
 
   useEffect(() => {
@@ -74,6 +76,7 @@ function AppShell() {
             setActiveGameRoom={setActiveGameRoom}
           />
         )}
+        {activeTab === 'bots' && <BotsPage />}
         {activeTab === 'learn' && <LearnPage />}
         {activeTab === 'puzzles' && <PuzzlesPage />}
         {activeTab === 'tournaments' && (
@@ -85,8 +88,15 @@ function AppShell() {
             }}
           />
         )}
-        {activeTab === 'leaderboard' && <LeaderboardPage />}
-        {activeTab === 'profile' && <ProfilePage />}
+        {activeTab === 'leaderboard' && (
+          <LeaderboardPage
+            onSelectPlayer={(username) => {
+              setProfileUsername(username);
+              setActiveTab('profile');
+            }}
+          />
+        )}
+        {activeTab === 'profile' && <ProfilePage targetUsername={profileUsername} />}
       </main>
 
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}

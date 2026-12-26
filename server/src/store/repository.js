@@ -356,13 +356,14 @@ export const repo = {
     return t;
   },
 
-  createTournament({ title, description, timeControl = '3+2', durationMinutes = 60, collegeId = 'hbtu-kanpur' }) {
+  createTournament({ title, description, timeControl = '3+2', durationMinutes = 60, format = 'arena', collegeId = 'hbtu-kanpur' }) {
     const nowMs = Date.now();
     const t = {
       id: `t-${nowMs}`,
       title,
-      description: description || `${timeControl} Arena Tournament`,
+      description: description || `${timeControl} ${format === 'swiss' ? 'Swiss' : 'Arena'} Tournament`,
       timeControl,
+      format,
       status: 'active',
       startsAt: new Date(nowMs).toISOString(),
       endsAt: new Date(nowMs + Number(durationMinutes) * 60 * 1000).toISOString(),

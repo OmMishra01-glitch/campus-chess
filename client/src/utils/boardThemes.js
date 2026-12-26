@@ -35,3 +35,14 @@ export function getSavedBoardTheme() {
   const id = localStorage.getItem('cc_board_theme') || 'classic-green';
   return BOARD_THEMES.find((t) => t.id === id) || BOARD_THEMES[0];
 }
+
+export const PIECE_STYLES = [
+  { id: 'classic', name: 'Classic', filter: 'none' },
+  { id: 'crisp-flat', name: 'Crisp Flat', filter: 'contrast(1.12) saturate(0.9)' },
+  { id: 'neo-bold', name: 'Neo Bold', filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.45)) contrast(1.08)' },
+];
+
+export function getSavedPieceStyle() {
+  const id = localStorage.getItem('cc_piece_style') || 'classic';
+  return PIECE_STYLES.find((p) => p.id === id) || PIECE_STYLES[0];
+}

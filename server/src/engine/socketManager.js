@@ -55,6 +55,8 @@ function createRoom({ timeControl = '3+2', tournamentId = null }) {
     resultReason: null,
     tournamentId,
     timerInterval: null,
+    abortTimeout: null,
+    disconnectTimers: {},
   };
   rooms.set(roomCode, room);
   return room;
@@ -201,6 +203,22 @@ function endGame(io, room, result, resultReason) {
 function startClock(io, room) {
   if (room.timerInterval) clearInterval(room.timerInterval);
   room.lastMoveAt = Date.now();
+
+  // Auto-abort if Move 1 is not played within 20 seconds
+  if (room.abortTimeout) clearTimeout(room.abortTimeout);
+  room.abortTimeout = setTimeout(() => {
+    if (room.status === 'active' && room.chess.history().length === 0) {
+      room.status = 'aborted';
+      if (room.timerInterval) clearInterval(room.timerInterval);
+      io.to(room.roomCode).emit('game_over', {
+        ...serializeRoom(room),
+        result: '*',
+        resultReason: 'aborted (no move 1)',
+        eloSummary: null,
+      });
+    }
+  }, 20000);
+
   room.timerInterval = setInterval(() => {
     if (room.status !== 'active') return;
     const now = Date.now();
@@ -261,6 +279,10 @@ export function initSocketManager(io) {
       if (room.white?.userId === user.id) {
         room.white.socketId = socket.id;
         room.white.connected = true;
+        if (room.disconnectTimers?.w) {
+          clearTimeout(room.disconnectTimers.w);
+          delete room.disconnectTimers.w;
+        }
         socket.join(code);
         socket.emit('room_joined', serializeRoom(room));
         io.to(code).emit('game_state', serializeRoom(room));
@@ -269,6 +291,10 @@ export function initSocketManager(io) {
       if (room.black?.userId === user.id) {
         room.black.socketId = socket.id;
         room.black.connected = true;
+        if (room.disconnectTimers?.b) {
+          clearTimeout(room.disconnectTimers.b);
+          delete room.disconnectTimers.b;
+        }
         socket.join(code);
         socket.emit('room_joined', serializeRoom(room));
         io.to(code).emit('game_state', serializeRoom(room));
@@ -405,6 +431,10 @@ export function initSocketManager(io) {
       try {
         const move = room.chess.move({ from, to, promotion });
         if (!move) return;
+        if (room.abortTimeout) {
+          clearTimeout(room.abortTimeout);
+          room.abortTimeout = null;
+        }
 
         // Add increment to the player who just moved
         if (turn === 'w') {
@@ -470,6 +500,11 @@ export function initSocketManager(io) {
       socket.to(roomCode).emit('rematch_created', { roomCode: newRoom.roomCode });
     });
 
+    socket.on('quick_reaction', ({ roomCode, userId, username, text }) => {
+      if (!roomCode || !text) return;
+      io.to(roomCode).emit('reaction_received', { userId, username, text });
+    });
+
     socket.on('disconnect', () => {
       for (const queue of quickMatchQueues.values()) {
         const idx = queue.findIndex((q) => q.socket.id === socket.id);
@@ -483,10 +518,24 @@ export function initSocketManager(io) {
         if (room.white?.socketId === socket.id) {
           room.white.connected = false;
           io.to(room.roomCode).emit('game_state', serializeRoom(room));
+          if (room.status === 'active' && !room.disconnectTimers.w) {
+            room.disconnectTimers.w = setTimeout(() => {
+              if (room.status === 'active' && !room.white?.connected) {
+                endGame(io, room, '0-1', 'abandoned (disconnect)');
+              }
+            }, 25000);
+          }
         }
         if (room.black?.socketId === socket.id) {
           room.black.connected = false;
           io.to(room.roomCode).emit('game_state', serializeRoom(room));
+          if (room.status === 'active' && !room.disconnectTimers.b) {
+            room.disconnectTimers.b = setTimeout(() => {
+              if (room.status === 'active' && !room.black?.connected) {
+                endGame(io, room, '1-0', 'abandoned (disconnect)');
+              }
+            }, 25000);
+          }
         }
       }
     });

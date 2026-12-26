@@ -4,9 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import { BRANCH_GROUPS } from '../constants/branches';
 import PlayerBadges from '../components/PlayerBadges';
 
-export default function LeaderboardPage() {
+export default function LeaderboardPage({ onSelectPlayer }) {
   const { API_URL } = useAuth();
   const [players, setPlayers] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [branches, setBranches] = useState([]);
   const [viewMode, setViewMode] = useState('players'); // players | branches
   const [colleges, setColleges] = useState([]);
@@ -48,6 +49,12 @@ export default function LeaderboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Find player..."
+            className="px-3 py-1.5 rounded-xl bg-surface-900 border border-white/10 text-xs text-white focus:outline-none"
+          />
           <div className="flex bg-surface-900 p-1 rounded-xl border border-white/10">
             <button
               onClick={() => setViewMode('players')}
@@ -144,8 +151,19 @@ export default function LeaderboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {players.map((p) => (
-                <tr key={p.id} className="hover:bg-white/5 transition-colors">
+              {players
+                .filter(
+                  (p) =>
+                    !searchQuery.trim() ||
+                    p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    p.username.toLowerCase().includes(searchQuery.toLowerCase())
+                )
+                .map((p) => (
+                <tr
+                  key={p.id}
+                  onClick={() => onSelectPlayer?.(p.username)}
+                  className="hover:bg-white/5 transition-colors cursor-pointer"
+                >
                   <td className="py-3.5 px-4 font-mono font-bold text-zinc-400">#{p.rank}</td>
                   <td className="py-3.5 px-4">
                     <div className="font-semibold text-white">{p.name}</div>

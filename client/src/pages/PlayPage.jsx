@@ -21,8 +21,9 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { formatMs } from '../utils/elo';
-import { BOARD_THEMES, getSavedBoardTheme } from '../utils/boardThemes';
+import { BOARD_THEMES, PIECE_STYLES, getSavedBoardTheme, getSavedPieceStyle } from '../utils/boardThemes';
 import { playChessSound } from '../utils/chessSounds';
+import { detectOpening } from '../utils/openings';
 import GameOverModal from '../components/GameOverModal';
 
 const TIME_CONTROLS = [
@@ -46,8 +47,10 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
   // Pro Board Controls
   const [boardFlipped, setBoardFlipped] = useState(false);
   const [boardTheme, setBoardTheme] = useState(getSavedBoardTheme);
+  const [pieceStyle, setPieceStyle] = useState(getSavedPieceStyle);
   const [showThemeMenu, setShowThemeMenu] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('cc_sound') !== 'false');
+  const [reactionToast, setReactionToast] = useState(null);
 
   // Click-to-move, Legal Moves, Premoves, Promotion, PGN Review
   const [selectedSquare, setSelectedSquare] = useState(null);
@@ -153,6 +156,10 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
     const onRematchCreated = ({ roomCode }) => {
       if (user) socket.emit('join_room', { roomCode, user });
     };
+    const onReactionReceived = ({ username, text }) => {
+      setReactionToast(`${username}: ${text}`);
+      setTimeout(() => setReactionToast(null), 3000);
+    };
 
     socket.on('room_joined', onRoomJoined);
     socket.on('match_found', onMatchFound);
@@ -164,6 +171,7 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
     socket.on('room_error', onRoomError);
     socket.on('draw_offered', onDrawOffered);
     socket.on('rematch_created', onRematchCreated);
+    socket.on('reaction_received', onReactionReceived);
 
     return () => {
       socket.off('room_joined', onRoomJoined);
@@ -176,6 +184,7 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
       socket.off('room_error', onRoomError);
       socket.off('draw_offered', onDrawOffered);
       socket.off('rematch_created', onRematchCreated);
+      socket.off('reaction_received', onReactionReceived);
     };
   }, [socket, setActiveGameRoom, refreshUser, soundEnabled, isMyTurn, emitMove, user]);
 
@@ -426,7 +435,15 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
           </div>
 
           {/* Chessboard */}
-          <div className="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl touch-none">
+          <div
+            className="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl touch-none"
+            style={{ filter: pieceStyle.filter }}
+          >
+            {reactionToast && (
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-surface-950/90 border border-emerald-500/40 text-xs font-semibold text-emerald-300 shadow-lg">
+                {reactionToast}
+              </div>
+            )}
             <Chessboard
               position={displayedFen}
               onPieceDrop={(source, target) => attemptMoveOrPremove(source, target)}
@@ -551,6 +568,11 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
               <div>
                 <span className="text-xs uppercase tracking-wider text-zinc-400">Room Code</span>
                 <div className="text-xl font-mono font-bold text-white">{activeGameRoom.roomCode}</div>
+                {detectOpening(activeGameRoom.history || []) && (
+                  <div className="text-xs text-emerald-400 mt-0.5">
+                    {detectOpening(activeGameRoom.history || [])}
+                  </div>
+                )}
               </div>
               <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                 {activeGameRoom.timeControl}
@@ -614,6 +636,27 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
                   <Flag className="w-3.5 h-3.5" />
                   Resign
                 </button>
+              </div>
+            )}
+
+            {activeGameRoom.status === 'active' && isPlayerInGame(activeGameRoom) && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {['Good luck!', 'Nice move!', 'Oops!', 'GG', 'Rematch?'].map((txt) => (
+                  <button
+                    key={txt}
+                    onClick={() =>
+                      socket.emit('quick_reaction', {
+                        roomCode: activeGameRoom.roomCode,
+                        userId: user.id,
+                        username: user.username,
+                        text: txt,
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-full bg-surface-800 hover:bg-surface-700 text-[11px] text-zinc-300 border border-white/10"
+                  >
+                    {txt}
+                  </button>
+                ))}
               </div>
             )}
 

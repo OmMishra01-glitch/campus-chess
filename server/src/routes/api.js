@@ -59,13 +59,14 @@ router.get('/tournaments', (req, res) => {
 });
 
 router.post('/tournaments', authMiddleware, (req, res) => {
-  const { title, description, timeControl, durationMinutes } = req.body;
+  const { title, description, timeControl, durationMinutes, format } = req.body;
   if (!title) return res.status(400).json({ error: 'Tournament title is required' });
   const t = repo.createTournament({
     title,
     description,
     timeControl,
     durationMinutes,
+    format,
     collegeId: req.user.collegeId,
   });
   res.status(201).json({ tournament: repo.getTournaments().find((item) => item.id === t.id) });

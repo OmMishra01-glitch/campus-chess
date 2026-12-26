@@ -36,6 +36,28 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// Lightweight in-memory rate limiter for auth endpoints (20 req / 15 min per IP)
+const authHits = new Map();
+function authRateLimiter(req, res, next) {
+  const ip = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const entry = authHits.get(ip) || { count: 0, resetAt: now + windowMs };
+  if (now > entry.resetAt) {
+    entry.count = 0;
+    entry.resetAt = now + windowMs;
+  }
+  entry.count += 1;
+  authHits.set(ip, entry);
+  if (entry.count > 20) {
+    return res.status(429).json({ error: 'Too many auth attempts. Please wait a few minutes.' });
+  }
+  next();
+}
+
+app.use('/api/auth/login', authRateLimiter);
+app.use('/api/auth/register', authRateLimiter);
+app.use('/api/auth/signup', authRateLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api', apiRoutes);
 

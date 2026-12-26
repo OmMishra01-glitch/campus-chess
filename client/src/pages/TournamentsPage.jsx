@@ -32,6 +32,7 @@ export default function TournamentsPage({ onOpenAuth, onMatchStarted }) {
   // Host form state
   const [title, setTitle] = useState('');
   const [timeControl, setTimeControl] = useState('3+2');
+  const [format, setFormat] = useState('arena');
   const [durationMinutes, setDurationMinutes] = useState('60');
   const [description, setDescription] = useState('');
   const [creating, setCreating] = useState(false);
@@ -100,7 +101,7 @@ export default function TournamentsPage({ onOpenAuth, onMatchStarted }) {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ title, description, timeControl, durationMinutes }),
+        body: JSON.stringify({ title, description, timeControl, durationMinutes, format }),
       });
       if (res.ok) {
         setShowHostModal(false);
@@ -299,7 +300,18 @@ export default function TournamentsPage({ onOpenAuth, onMatchStarted }) {
                   className="w-full px-3 py-2 rounded-xl bg-surface-950 border border-white/10 text-sm text-white focus:border-amber-500 focus:outline-none"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">Format</label>
+                  <select
+                    value={format}
+                    onChange={(e) => setFormat(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-surface-950 border border-white/10 text-sm text-white focus:outline-none"
+                  >
+                    <option value="arena">Arena</option>
+                    <option value="swiss">Swiss</option>
+                  </select>
+                </div>
                 <div>
                   <label className="block text-xs text-zinc-400 mb-1">Time Control</label>
                   <select
