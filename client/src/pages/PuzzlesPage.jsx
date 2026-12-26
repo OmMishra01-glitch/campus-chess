@@ -19,9 +19,21 @@ import { playChessSound } from '../utils/chessSounds';
 export default function PuzzlesPage() {
   const { user, token, API_URL } = useAuth();
   const [tierFilter, setTierFilter] = useState('All');
-  const filtered = tierFilter === 'All' ? PUZZLES : PUZZLES.filter((p) => p.tier === tierFilter);
+  const blunderVault = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('cc_blunder_vault') || '[]');
+    } catch {
+      return [];
+    }
+  })();
+  const filtered =
+    tierFilter === 'Blunder Vault'
+      ? blunderVault
+      : tierFilter === 'All'
+      ? PUZZLES
+      : PUZZLES.filter((p) => p.tier === tierFilter);
   const [idx, setIdx] = useState(0);
-  const puzzle = filtered[idx % filtered.length] || PUZZLES[0];
+  const puzzle = filtered[idx % Math.max(1, filtered.length)] || PUZZLES[0];
 
   const [fen, setFen] = useState(puzzle.fen);
   const [status, setStatus] = useState('idle'); // idle, solved, wrong, revealed
@@ -124,7 +136,7 @@ export default function PuzzlesPage() {
 
       {/* Tier Filter */}
       <div className="flex flex-wrap gap-2 bg-surface-900/70 p-1 rounded-xl border border-white/10 w-fit">
-        {['All', ...LEARNING_TIERS].map((t) => (
+        {['All', ...LEARNING_TIERS, 'Blunder Vault'].map((t) => (
           <button
             key={t}
             onClick={() => {

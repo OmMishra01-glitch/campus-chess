@@ -22,11 +22,41 @@ export default function PgnViewer({ pgn, title }) {
     const replay = new Chess();
     const positions = [replay.fen()];
     const scores = [0];
-    for (const m of history) {
-      replay.move(m);
+    const blunders = [];
+    for (let i = 0; i < history.length; i++) {
+      const prevFen = replay.fen();
+      const prevEval = scores[i];
+      replay.move(history[i]);
       const f = replay.fen();
+      const currEval = evaluateFen(f);
       positions.push(f);
-      scores.push(evaluateFen(f));
+      scores.push(currEval);
+
+      const isWhiteMove = i % 2 === 0;
+      const loss = isWhiteMove ? Math.max(0, prevEval - currEval) : Math.max(0, currEval - prevEval);
+      if (loss > 2.5) {
+        blunders.push({
+          id: `blunder-${prevFen.slice(0, 20)}-${history[i]}`,
+          tier: 'Blunder Vault',
+          theme: `Blunder (${history[i]})`,
+          rating: 700,
+          fen: prevFen,
+          playedMove: history[i],
+          date: new Date().toLocaleDateString(),
+          solution: null,
+          hint: `Avoid ${history[i]} — find a safer move!`,
+        });
+      }
+    }
+    if (blunders.length > 0) {
+      try {
+        const existing = JSON.parse(localStorage.getItem('cc_blunder_vault') || '[]');
+        const map = new Map(existing.map((b) => [b.id, b]));
+        for (const b of blunders) map.set(b.id, b);
+        localStorage.setItem('cc_blunder_vault', JSON.stringify(Array.from(map.values()).slice(0, 20)));
+      } catch {
+        // ignore storage errors
+      }
     }
     return { fens: positions, moves: history, evals: scores };
   }, [pgn]);
@@ -95,6 +125,7 @@ export default function PgnViewer({ pgn, title }) {
           <Chessboard
             position={retryFen || fens[step]}
             arePiecesDraggable={Boolean(retryFen)}
+            areArrowsAllowed={true}
             onPieceDrop={handleRetryDrop}
             customDarkSquareStyle={{ backgroundColor: boardTheme.dark }}
             customLightSquareStyle={{ backgroundColor: boardTheme.light }}

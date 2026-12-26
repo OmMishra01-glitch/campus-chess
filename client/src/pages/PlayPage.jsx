@@ -52,14 +52,15 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('cc_sound') !== 'false');
   const [reactionToast, setReactionToast] = useState(null);
 
-  // Click-to-move, Legal Moves, Premoves, Promotion, PGN Review
+  // Click-to-move, Legal Moves, Multi-Premove Queue (up to 3), Right-Click Highlights, Promotion, PGN Review
   const [selectedSquare, setSelectedSquare] = useState(null);
-  const [premove, setPremove] = useState(null); // { from, to }
+  const [premoveQueue, setPremoveQueue] = useState([]); // [{ from, to }]
+  const [rightClickedSquares, setRightClickedSquares] = useState({});
   const [pendingPromotion, setPendingPromotion] = useState(null); // { from, to }
   const [reviewStep, setReviewStep] = useState(null); // null = live, number = historical index
 
-  const premoveRef = useRef(premove);
-  premoveRef.current = premove;
+  const premoveQueueRef = useRef(premoveQueue);
+  premoveQueueRef.current = premoveQueue;
 
   const isMyTurn = useCallback(
     (room) => {
@@ -120,18 +121,21 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
       else if (payload.move?.san === 'O-O' || payload.move?.san === 'O-O-O') playChessSound('castle', soundEnabled);
       else playChessSound('move', soundEnabled);
 
-      // Execute queued premove if it's now our turn
-      const queued = premoveRef.current;
-      if (queued && isMyTurn(payload)) {
-        setPremove(null);
+      // Execute next queued premove if it's now our turn
+      const queue = premoveQueueRef.current;
+      if (queue.length > 0 && isMyTurn(payload)) {
+        const [nextMove, ...rest] = queue;
+        setPremoveQueue(rest);
         try {
           const checkChess = new Chess(payload.fen);
-          const testMove = checkChess.move({ from: queued.from, to: queued.to, promotion: 'q' });
+          const testMove = checkChess.move({ from: nextMove.from, to: nextMove.to, promotion: 'q' });
           if (testMove) {
-            emitMove(payload.roomCode, queued.from, queued.to, 'q');
+            emitMove(payload.roomCode, nextMove.from, nextMove.to, 'q');
+          } else {
+            setPremoveQueue([]);
           }
         } catch {
-          // Illegal premove: silently clear
+          setPremoveQueue([]);
         }
       }
     };
@@ -187,6 +191,22 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
       socket.off('reaction_received', onReactionReceived);
     };
   }, [socket, setActiveGameRoom, refreshUser, soundEnabled, isMyTurn, emitMove, user]);
+
+  // Fair-play visibilitychange signal during active rated games
+  useEffect(() => {
+    if (!activeGameRoom || activeGameRoom.status !== 'active' || !socket || !user) return;
+    const onVis = () => {
+      if (document.hidden) {
+        socket.emit('fairplay:signal', {
+          roomCode: activeGameRoom.roomCode,
+          userId: user.id,
+          type: 'tab_hidden',
+        });
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [activeGameRoom, socket, user]);
 
   // Keyboard shortcut 'F' to flip board
   useEffect(() => {
@@ -258,8 +278,8 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
     }
 
     if (!isMyTurn(activeGameRoom)) {
-      // Queue premove
-      setPremove({ from, to });
+      // Queue up to 3 sequential premoves
+      setPremoveQueue((q) => (q.length < 3 ? [...q, { from, to }] : q));
       setSelectedSquare(null);
       return true;
     }
@@ -291,12 +311,12 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
   };
 
   const handleSquareClick = (square) => {
+    setRightClickedSquares({});
     if (!activeGameRoom || activeGameRoom.status !== 'active' || !isPlayerInGame(activeGameRoom)) return;
     if (reviewStep !== null) setReviewStep(null);
 
-    // Clicking elsewhere clears premove
-    if (premove && !selectedSquare) {
-      setPremove(null);
+    if (premoveQueue.length > 0 && !selectedSquare) {
+      setPremoveQueue([]);
     }
 
     if (selectedSquare === square) {
@@ -320,8 +340,16 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
     }
   };
 
-  const handleSquareRightClick = () => {
-    if (premove) setPremove(null);
+  const handleSquareRightClick = (square) => {
+    if (premoveQueue.length > 0) {
+      setPremoveQueue([]);
+      setSelectedSquare(null);
+      return;
+    }
+    setRightClickedSquares((prev) => ({
+      ...prev,
+      [square]: prev[square] ? undefined : { backgroundColor: 'rgba(239, 68, 68, 0.45)' },
+    }));
     setSelectedSquare(null);
   };
 
@@ -356,9 +384,13 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
       }
     }
 
-    if (premove) {
-      styles[premove.from] = { backgroundColor: 'rgba(244, 63, 94, 0.4)' };
-      styles[premove.to] = { backgroundColor: 'rgba(244, 63, 94, 0.5)' };
+    for (const pm of premoveQueue) {
+      styles[pm.from] = { backgroundColor: 'rgba(244, 63, 94, 0.4)' };
+      styles[pm.to] = { backgroundColor: 'rgba(244, 63, 94, 0.5)' };
+    }
+
+    for (const [sq, st] of Object.entries(rightClickedSquares)) {
+      if (st) styles[sq] = st;
     }
 
     // King in check red radial glow
@@ -451,6 +483,7 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
               onSquareRightClick={handleSquareRightClick}
               boardOrientation={orientation}
               animationDuration={150}
+              areArrowsAllowed={true}
               customSquareStyles={customSquareStyles}
               customDarkSquareStyle={{ backgroundColor: boardTheme.dark }}
               customLightSquareStyle={{ backgroundColor: boardTheme.light }}
@@ -589,12 +622,12 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
               </button>
             )}
 
-            {premove && (
+            {premoveQueue.length > 0 && (
               <button
-                onClick={() => setPremove(null)}
+                onClick={() => setPremoveQueue([])}
                 className="w-full py-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-semibold"
               >
-                Cancel Premove ({premove.from} → {premove.to})
+                Cancel Premoves ({premoveQueue.length})
               </button>
             )}
 

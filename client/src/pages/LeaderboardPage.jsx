@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { BarChart3 } from 'lucide-react';
+import { BarChart3, Share2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BRANCH_GROUPS } from '../constants/branches';
+import { downloadWeeklyShareCard } from '../utils/weeklyCard';
 import PlayerBadges from '../components/PlayerBadges';
 
 export default function LeaderboardPage({ onSelectPlayer }) {
@@ -49,6 +50,13 @@ export default function LeaderboardPage({ onSelectPlayer }) {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => downloadWeeklyShareCard({ topPlayers: players, topBranch: branches[0] })}
+            className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-semibold flex items-center gap-1.5"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            Share Weekly Card
+          </button>
           <input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

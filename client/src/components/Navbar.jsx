@@ -1,10 +1,21 @@
-import { Crown, Home, Swords, Bot, BookOpen, Puzzle, Trophy, BarChart3, User, LogOut, LogIn } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Crown, Home, Swords, Bot, BookOpen, Puzzle, Trophy, BarChart3, User, LogOut, LogIn, Download } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 
 export default function Navbar({ activeTab, setActiveTab, onOpenAuth }) {
   const { user, logout } = useAuth();
   const { connected } = useSocket();
+  const [installPrompt, setInstallPrompt] = useState(null);
+
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
 
   const navItems = [
     { id: 'home', label: 'Home', icon: Home },
@@ -62,6 +73,19 @@ export default function Navbar({ activeTab, setActiveTab, onOpenAuth }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          {installPrompt && (
+            <button
+              onClick={async () => {
+                installPrompt.prompt();
+                await installPrompt.userChoice;
+                setInstallPrompt(null);
+              }}
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Install App
+            </button>
+          )}
           {user ? (
             <>
               <button

@@ -505,6 +505,13 @@ export function initSocketManager(io) {
       io.to(roomCode).emit('reaction_received', { userId, username, text });
     });
 
+    socket.on('fairplay:signal', ({ roomCode, userId, type }) => {
+      const room = rooms.get(roomCode);
+      if (!room || room.status !== 'active') return;
+      if (!room.fairPlaySignals) room.fairPlaySignals = [];
+      room.fairPlaySignals.push({ userId, type, at: new Date().toISOString() });
+    });
+
     socket.on('disconnect', () => {
       for (const queue of quickMatchQueues.values()) {
         const idx = queue.findIndex((q) => q.socket.id === socket.id);
