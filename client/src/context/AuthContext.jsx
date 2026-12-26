@@ -51,6 +51,9 @@ export function AuthProvider({ children }) {
       body: JSON.stringify({ email: cleanEmail, password }),
     });
     const data = await res.json();
+    if (res.status === 403 && data.requiresVerification) {
+      return { requiresVerification: true, email: data.email || cleanEmail };
+    }
     if (!res.ok) throw new Error(data.error || 'Invalid email or password');
     localStorage.setItem('cc_token', data.token);
     setToken(data.token);
@@ -64,6 +67,7 @@ export function AuthProvider({ children }) {
       email: payload.email.trim().toLowerCase(),
       username: payload.username.trim(),
       name: payload.name.trim(),
+      collegeRollNo: payload.collegeRollNo?.trim() || '',
     };
     const res = await fetchWithColdStartRetry(`${API_URL}/api/auth/signup`, {
       method: 'POST',
@@ -72,10 +76,38 @@ export function AuthProvider({ children }) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Signup failed');
+    if (data.requiresVerification) {
+      return { requiresVerification: true, email: data.email || cleanPayload.email };
+    }
     localStorage.setItem('cc_token', data.token);
     setToken(data.token);
     setUser(data.user);
     return data.user;
+  };
+
+  const verifyOtp = async (email, otp) => {
+    const res = await fetchWithColdStartRetry(`${API_URL}/api/auth/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), otp: otp.trim() }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Invalid OTP code');
+    localStorage.setItem('cc_token', data.token);
+    setToken(data.token);
+    setUser(data.user);
+    return data.user;
+  };
+
+  const resendOtp = async (email) => {
+    const res = await fetchWithColdStartRetry(`${API_URL}/api/auth/resend-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to resend OTP');
+    return data;
   };
 
   const refreshUser = async () => {
@@ -96,7 +128,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, signup, logout, refreshUser, API_URL }}>
+    <AuthContext.Provider value={{ user, token, loading, login, signup, verifyOtp, resendOtp, logout, refreshUser, API_URL }}>
       {children}
     </AuthContext.Provider>
   );

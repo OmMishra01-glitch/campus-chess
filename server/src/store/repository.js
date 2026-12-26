@@ -215,7 +215,12 @@ export const repo = {
     return users.find((u) => u.id === id);
   },
 
-  createUser({ email, passwordHash, name, username, branch, year, collegeId }) {
+  getUserByRollNo(rollNo) {
+    if (!rollNo) return null;
+    return users.find((u) => u.collegeRollNo && u.collegeRollNo.toLowerCase() === rollNo.toLowerCase());
+  },
+
+  createUser({ email, passwordHash, name, username, branch, year, collegeId, collegeRollNo = null, emailVerified = false }) {
     const user = {
       id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       email: email.toLowerCase(),
@@ -237,6 +242,12 @@ export const repo = {
       puzzleStreak: 0,
       learningRating: 500,
       completedLessons: [],
+      emailVerified,
+      otpCode: null,
+      otpExpiresAt: null,
+      otpAttempts: 0,
+      otpLastSentAt: null,
+      collegeRollNo: collegeRollNo || null,
       collegeId,
       createdAt: new Date().toISOString(),
     };
