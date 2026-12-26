@@ -205,6 +205,20 @@ export default function ProfilePage({ targetUsername }) {
           )}
         </div>
       </div>
+
+      {/* Account Deletion / Data Control */}
+      <div className="glass rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-white/10">
+        <div>
+          <h3 className="text-sm font-bold text-white">Account & Data Control</h3>
+          <p className="text-xs text-zinc-400 mt-0.5">
+            Need to delete your account or export your data? Email{' '}
+            <a href="mailto:ommishrahp2021@gmail.com" className="text-emerald-400 hover:underline">
+              ommishrahp2021@gmail.com
+            </a>{' '}
+            from your registered campus email.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

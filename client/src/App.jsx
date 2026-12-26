@@ -12,9 +12,16 @@ import PuzzlesPage from './pages/PuzzlesPage';
 import TournamentsPage from './pages/TournamentsPage';
 import LeaderboardPage from './pages/LeaderboardPage';
 import ProfilePage from './pages/ProfilePage';
+import PrivacyPage from './pages/PrivacyPage';
+import TermsPage from './pages/TermsPage';
 
 function AppShell() {
-  const [activeTab, setActiveTab] = useState('home');
+  const [activeTab, setActiveTab] = useState(() => {
+    const path = window.location.pathname;
+    if (path === '/privacy') return 'privacy';
+    if (path === '/terms') return 'terms';
+    return 'home';
+  });
   const [showAuth, setShowAuth] = useState(false);
   const [activeGameRoom, setActiveGameRoom] = useState(null);
   const [initialRoomCode, setInitialRoomCode] = useState('');
@@ -97,7 +104,35 @@ function AppShell() {
           />
         )}
         {activeTab === 'profile' && <ProfilePage targetUsername={profileUsername} />}
+        {activeTab === 'privacy' && <PrivacyPage />}
+        {activeTab === 'terms' && <TermsPage />}
       </main>
+
+      <footer className="border-t border-white/10 py-5 px-4 text-center text-xs text-zinc-500">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>© {new Date().getFullYear()} Campus Chess — HBTU Kanpur</span>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => {
+                window.history.pushState({}, '', '/privacy');
+                setActiveTab('privacy');
+              }}
+              className="hover:text-zinc-300"
+            >
+              Privacy Policy
+            </button>
+            <button
+              onClick={() => {
+                window.history.pushState({}, '', '/terms');
+                setActiveTab('terms');
+              }}
+              className="hover:text-zinc-300"
+            >
+              Terms of Service
+            </button>
+          </div>
+        </div>
+      </footer>
 
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
     </div>
