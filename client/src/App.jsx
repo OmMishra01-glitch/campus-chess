@@ -14,6 +14,7 @@ import LeaderboardPage from './pages/LeaderboardPage';
 import ProfilePage from './pages/ProfilePage';
 import PrivacyPage from './pages/PrivacyPage';
 import TermsPage from './pages/TermsPage';
+import ErrorBoundary from './components/ErrorBoundary';
 
 function AppShell() {
   const [activeTab, setActiveTab] = useState(() => {
@@ -76,12 +77,20 @@ function AppShell() {
           />
         )}
         {activeTab === 'play' && (
-          <PlayPage
-            onOpenAuth={() => setShowAuth(true)}
-            initialRoomCode={initialRoomCode}
-            activeGameRoom={activeGameRoom}
-            setActiveGameRoom={setActiveGameRoom}
-          />
+          <ErrorBoundary
+            onReset={() => setActiveGameRoom(null)}
+            onHome={() => {
+              setActiveGameRoom(null);
+              setActiveTab('home');
+            }}
+          >
+            <PlayPage
+              onOpenAuth={() => setShowAuth(true)}
+              initialRoomCode={initialRoomCode}
+              activeGameRoom={activeGameRoom}
+              setActiveGameRoom={setActiveGameRoom}
+            />
+          </ErrorBoundary>
         )}
         {activeTab === 'bots' && <BotsPage />}
         {activeTab === 'learn' && <LearnPage />}

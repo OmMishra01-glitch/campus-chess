@@ -422,7 +422,11 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
   const copyChallengeLink = () => {
     if (!activeGameRoom) return;
     const url = `${window.location.origin}/?room=${activeGameRoom.roomCode}`;
-    navigator.clipboard.writeText(url);
+    try {
+      navigator.clipboard?.writeText(url);
+    } catch {
+      // Fallback for WebViews without clipboard API
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -462,7 +466,7 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
                   : 'bg-surface-950 border-white/10 text-zinc-100'
               }`}
             >
-              {formatMs(topTime)}
+              {formatMs(topTime ?? 180000)}
             </div>
           </div>
 
@@ -532,7 +536,7 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
                   : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
               }`}
             >
-              {formatMs(bottomTime)}
+              {formatMs(bottomTime ?? 180000)}
             </div>
           </div>
         </div>
