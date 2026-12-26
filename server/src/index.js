@@ -12,13 +12,20 @@ const app = express();
 const server = http.createServer(app);
 
 const ALLOWED_ORIGINS = [
-  process.env.CLIENT_URL || 'http://localhost:5173',
+  process.env.CLIENT_URL?.replace(/\/+$/, ''),
+  'https://campus-chess-xi.vercel.app',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
-];
+].filter(Boolean);
 const PORT = process.env.PORT || 3001;
 
-app.use(cors({ origin: ALLOWED_ORIGINS, credentials: true }));
+app.use(
+  cors({
+    origin: ALLOWED_ORIGINS,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    credentials: true,
+  })
+);
 app.use(express.json());
 
 app.get('/health', (req, res) => {
@@ -31,7 +38,7 @@ app.use('/api', apiRoutes);
 const io = new Server(server, {
   cors: {
     origin: ALLOWED_ORIGINS,
-    methods: ['GET', 'POST'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: true,
   },
 });

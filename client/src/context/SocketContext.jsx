@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
+import { SOCKET_BASE_URL } from '../config';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || undefined;
 const SocketContext = createContext(null);
 
 export function SocketProvider({ children }) {
@@ -9,7 +9,7 @@ export function SocketProvider({ children }) {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    const s = io(SOCKET_URL, { autoConnect: true });
+    const s = io(SOCKET_BASE_URL, { autoConnect: true, withCredentials: true });
     s.on('connect', () => setConnected(true));
     s.on('disconnect', () => setConnected(false));
     setSocket(s);
