@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
+import { API_BASE_URL } from './config';
 import Navbar from './components/Navbar';
 import AuthModal from './components/AuthModal';
 import DashboardPage from './pages/DashboardPage';
@@ -16,6 +17,20 @@ function AppShell() {
   const [showAuth, setShowAuth] = useState(false);
   const [activeGameRoom, setActiveGameRoom] = useState(null);
   const [initialRoomCode, setInitialRoomCode] = useState('');
+  const [wakingServer, setWakingServer] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setWakingServer(true), 2000);
+    fetch(`${API_BASE_URL}/api/health`)
+      .then(() => {
+        clearTimeout(timer);
+        setWakingServer(false);
+      })
+      .catch(() => {
+        clearTimeout(timer);
+      });
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -33,6 +48,12 @@ function AppShell() {
         setActiveTab={setActiveTab}
         onOpenAuth={() => setShowAuth(true)}
       />
+
+      {wakingServer && (
+        <div className="bg-amber-500/15 border-b border-amber-500/30 text-amber-200 text-xs text-center py-2 px-4">
+          Waking up HBTU Arena server... (~30s on first load)
+        </div>
+      )}
 
       <main className="flex-1 pb-12">
         {activeTab === 'home' && (

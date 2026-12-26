@@ -33,10 +33,14 @@ model User {
   wins         Int      @default(0)
   losses       Int      @default(0)
   draws        Int      @default(0)
-  winStreak    Int      @default(0)
-  bestStreak   Int      @default(0)
-  tags         String[] @default([])
-  collegeId    String
+  winStreak        Int      @default(0)
+  bestStreak       Int      @default(0)
+  tags             String[] @default([])
+  puzzleRating     Int      @default(500)
+  puzzleStreak     Int      @default(0)
+  learningRating   Int      @default(500)
+  completedLessons String[] @default([])
+  collegeId        String
   college      College  @relation(fields: [collegeId], references: [id])
   createdAt    DateTime @default(now())
 

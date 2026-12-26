@@ -12,10 +12,12 @@ import {
   FlipVertical2,
 } from 'lucide-react';
 import { PUZZLES, LEARNING_TIERS } from '../data/lessons';
+import { useAuth } from '../context/AuthContext';
 import { getSavedBoardTheme } from '../utils/boardThemes';
 import { playChessSound } from '../utils/chessSounds';
 
 export default function PuzzlesPage() {
+  const { user, token, API_URL } = useAuth();
   const [tierFilter, setTierFilter] = useState('All');
   const filtered = tierFilter === 'All' ? PUZZLES : PUZZLES.filter((p) => p.tier === tierFilter);
   const [idx, setIdx] = useState(0);
@@ -47,6 +49,17 @@ export default function PuzzlesPage() {
     setStreak(nextStreak);
     localStorage.setItem('cc_puzzle_elo', String(nextElo));
     localStorage.setItem('cc_puzzle_streak', String(nextStreak));
+
+    if (user && token) {
+      fetch(`${API_URL}/api/users/progress`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ puzzleRating: nextElo, puzzleStreak: nextStreak }),
+      }).catch(() => {});
+    }
   };
 
   const handleDrop = (source, target) => {
@@ -130,7 +143,7 @@ export default function PuzzlesPage() {
       </div>
 
       <div className="glass rounded-2xl p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-        <div className="rounded-xl overflow-hidden border border-white/10">
+        <div className="rounded-xl overflow-hidden border border-white/10 touch-none">
           <Chessboard
             position={fen}
             onPieceDrop={handleDrop}

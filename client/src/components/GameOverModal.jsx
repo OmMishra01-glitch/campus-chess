@@ -1,6 +1,6 @@
 import { Trophy, TrendingUp, TrendingDown, RotateCcw } from 'lucide-react';
 
-export default function GameOverModal({ game, userId, onClose, onNewGame }) {
+export default function GameOverModal({ game, userId, onClose, onNewGame, onRematch }) {
   if (!game || game.status !== 'completed') return null;
 
   const isWhite = game.white?.userId === userId;
@@ -51,19 +51,27 @@ export default function GameOverModal({ game, userId, onClose, onNewGame }) {
           </div>
         )}
 
-        <div className="mt-6 flex gap-3">
+        <div className="mt-6 flex gap-2.5">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-zinc-200 text-sm font-medium transition-colors"
+            className="flex-1 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-zinc-200 text-xs font-medium transition-colors"
           >
-            Inspect Board
+            Analyze
           </button>
+          {onRematch && (
+            <button
+              onClick={onRematch}
+              className="flex-1 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-zinc-950 text-xs font-semibold transition-colors"
+            >
+              Rematch
+            </button>
+          )}
           <button
             onClick={onNewGame}
-            className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors"
+            className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold flex items-center justify-center gap-1 transition-colors"
           >
-            <RotateCcw className="w-4 h-4" />
-            Play Again
+            <RotateCcw className="w-3.5 h-3.5" />
+            Lobby
           </button>
         </div>
       </div>

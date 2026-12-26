@@ -64,15 +64,30 @@ export default function LearnPage() {
     setCompletedIds(updated);
     localStorage.setItem('cc_mastered', JSON.stringify(updated));
 
-    if (updated.length >= LESSONS.length && user && token) {
-      await fetch(`${API_URL}/api/users/me/badge`, {
-        method: 'POST',
+    if (user && token) {
+      const nextLearningRating = 500 + updated.length * 25;
+      fetch(`${API_URL}/api/users/progress`, {
+        method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ badge: 'Tactics Scholar' }),
-      });
+        body: JSON.stringify({
+          learningRating: nextLearningRating,
+          completedLessons: updated,
+        }),
+      }).catch(() => {});
+
+      if (updated.length >= LESSONS.length) {
+        await fetch(`${API_URL}/api/users/me/badge`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ badge: 'Tactics Scholar' }),
+        });
+      }
       refreshUser();
     }
   };
@@ -195,7 +210,7 @@ export default function LearnPage() {
         </div>
 
         <div className="lg:col-span-8 glass rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-          <div className="rounded-xl overflow-hidden border border-white/10">
+          <div className="rounded-xl overflow-hidden border border-white/10 touch-none">
             <Chessboard
               position={fen}
               onPieceDrop={handleDrop}

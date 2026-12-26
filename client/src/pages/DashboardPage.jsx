@@ -24,6 +24,7 @@ export default function DashboardPage({ onNavigate, onOpenAuth, onMatchStarted }
   const [recentGames, setRecentGames] = useState([]);
 
   const masteredCount = (() => {
+    if (user?.completedLessons?.length) return user.completedLessons.length;
     try {
       return JSON.parse(localStorage.getItem('cc_mastered') || '[]').length;
     } catch {
@@ -31,8 +32,8 @@ export default function DashboardPage({ onNavigate, onOpenAuth, onMatchStarted }
     }
   })();
 
-  const learningRating = 500 + masteredCount * 25;
-  const puzzleRating = Number(localStorage.getItem('cc_puzzle_elo') || 500);
+  const learningRating = user?.learningRating ?? 500 + masteredCount * 25;
+  const puzzleRating = user?.puzzleRating ?? Number(localStorage.getItem('cc_puzzle_elo') || 500);
   const journeyPct = Math.min(100, Math.round((masteredCount / LESSONS.length) * 100));
 
   useEffect(() => {

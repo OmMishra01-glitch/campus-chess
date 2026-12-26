@@ -233,6 +233,10 @@ export const repo = {
       winStreak: 0,
       bestStreak: 0,
       tags: [],
+      puzzleRating: 500,
+      puzzleStreak: 0,
+      learningRating: 500,
+      completedLessons: [],
       collegeId,
       createdAt: new Date().toISOString(),
     };
@@ -376,6 +380,16 @@ export const repo = {
     if (!u.tags.includes(badge)) {
       u.tags.push(badge);
     }
+    return u;
+  },
+
+  updateUserProgress(userId, { puzzleRating, puzzleStreak, learningRating, completedLessons }) {
+    const u = this.getUserById(userId);
+    if (!u) return null;
+    if (typeof puzzleRating === 'number') u.puzzleRating = puzzleRating;
+    if (typeof puzzleStreak === 'number') u.puzzleStreak = puzzleStreak;
+    if (typeof learningRating === 'number') u.learningRating = learningRating;
+    if (Array.isArray(completedLessons)) u.completedLessons = completedLessons;
     return u;
   },
 

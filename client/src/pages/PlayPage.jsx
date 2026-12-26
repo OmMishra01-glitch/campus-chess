@@ -40,6 +40,8 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [showGameOver, setShowGameOver] = useState(false);
+  const [drawOffered, setDrawOffered] = useState(false);
+  const [liveGames, setLiveGames] = useState([]);
 
   // Pro Board Controls
   const [boardFlipped, setBoardFlipped] = useState(false);
@@ -147,6 +149,10 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
       setError(message);
       setQueuing(false);
     };
+    const onDrawOffered = () => setDrawOffered(true);
+    const onRematchCreated = ({ roomCode }) => {
+      if (user) socket.emit('join_room', { roomCode, user });
+    };
 
     socket.on('room_joined', onRoomJoined);
     socket.on('match_found', onMatchFound);
@@ -156,6 +162,8 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
     socket.on('clock_sync', onClockSync);
     socket.on('game_over', onGameOver);
     socket.on('room_error', onRoomError);
+    socket.on('draw_offered', onDrawOffered);
+    socket.on('rematch_created', onRematchCreated);
 
     return () => {
       socket.off('room_joined', onRoomJoined);
@@ -166,8 +174,10 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
       socket.off('clock_sync', onClockSync);
       socket.off('game_over', onGameOver);
       socket.off('room_error', onRoomError);
+      socket.off('draw_offered', onDrawOffered);
+      socket.off('rematch_created', onRematchCreated);
     };
-  }, [socket, setActiveGameRoom, refreshUser, soundEnabled, isMyTurn, emitMove]);
+  }, [socket, setActiveGameRoom, refreshUser, soundEnabled, isMyTurn, emitMove, user]);
 
   // Keyboard shortcut 'F' to flip board
   useEffect(() => {
@@ -416,7 +426,7 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
           </div>
 
           {/* Chessboard */}
-          <div className="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
+          <div className="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl touch-none">
             <Chessboard
               position={displayedFen}
               onPieceDrop={(source, target) => attemptMoveOrPremove(source, target)}
@@ -557,14 +567,54 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
               </button>
             )}
 
-            {activeGameRoom.status === 'active' && (
+            {premove && (
               <button
-                onClick={() => socket.emit('resign', { roomCode: activeGameRoom.roomCode, userId: user.id })}
-                className="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+                onClick={() => setPremove(null)}
+                className="w-full py-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-semibold"
               >
-                <Flag className="w-4 h-4" />
-                Resign Game
+                Cancel Premove ({premove.from} → {premove.to})
               </button>
+            )}
+
+            {drawOffered && activeGameRoom.status === 'active' && (
+              <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-between gap-2">
+                <span className="text-xs text-amber-200 font-medium">Opponent offered a draw</span>
+                <div className="flex gap-1.5">
+                  <button
+                    onClick={() => {
+                      socket.emit('accept_draw', { roomCode: activeGameRoom.roomCode });
+                      setDrawOffered(false);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-semibold"
+                  >
+                    Accept
+                  </button>
+                  <button
+                    onClick={() => setDrawOffered(false)}
+                    className="px-2.5 py-1 rounded-lg bg-surface-800 text-zinc-300 text-xs"
+                  >
+                    Decline
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {activeGameRoom.status === 'active' && isPlayerInGame(activeGameRoom) && (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => socket.emit('offer_draw', { roomCode: activeGameRoom.roomCode, userId: user.id })}
+                  className="py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 border border-white/10 text-zinc-200 text-xs font-medium transition-colors"
+                >
+                  Offer Draw
+                </button>
+                <button
+                  onClick={() => socket.emit('resign', { roomCode: activeGameRoom.roomCode, userId: user.id })}
+                  className="py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Flag className="w-3.5 h-3.5" />
+                  Resign
+                </button>
+              </div>
             )}
 
             {activeGameRoom.status === 'completed' && (
@@ -645,6 +695,12 @@ export default function PlayPage({ onOpenAuth, initialRoomCode, activeGameRoom, 
             game={activeGameRoom}
             userId={user?.id}
             onClose={() => setShowGameOver(false)}
+            onRematch={() => {
+              setShowGameOver(false);
+              if (socket && user) {
+                socket.emit('rematch', { roomCode: activeGameRoom.roomCode, user });
+              }
+            }}
             onNewGame={() => {
               setShowGameOver(false);
               setActiveGameRoom(null);

@@ -6,6 +6,8 @@ import PlayerBadges from '../components/PlayerBadges';
 export default function LeaderboardPage() {
   const { API_URL } = useAuth();
   const [players, setPlayers] = useState([]);
+  const [branches, setBranches] = useState([]);
+  const [viewMode, setViewMode] = useState('players'); // players | branches
   const [colleges, setColleges] = useState([]);
   const [collegeId, setCollegeId] = useState('hbtu-kanpur');
   const [branch, setBranch] = useState('all');
@@ -24,6 +26,11 @@ export default function LeaderboardPage() {
       .then((r) => r.json())
       .then((d) => setPlayers(d.leaderboard || []))
       .catch(() => {});
+
+    fetch(`${API_URL}/api/leaderboard/branches?collegeId=${collegeId}`)
+      .then((r) => r.json())
+      .then((d) => setBranches(d.branches || []))
+      .catch(() => {});
   }, [API_URL, collegeId, branch, year]);
 
   return (
@@ -40,6 +47,24 @@ export default function LeaderboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <div className="flex bg-surface-900 p-1 rounded-xl border border-white/10">
+            <button
+              onClick={() => setViewMode('players')}
+              className={`px-3 py-1 rounded-lg text-xs font-medium ${
+                viewMode === 'players' ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-400'
+              }`}
+            >
+              Players
+            </button>
+            <button
+              onClick={() => setViewMode('branches')}
+              className={`px-3 py-1 rounded-lg text-xs font-medium ${
+                viewMode === 'branches' ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-400'
+              }`}
+            >
+              Branch Standings
+            </button>
+          </div>
           <select
             value={collegeId}
             onChange={(e) => setCollegeId(e.target.value)}
@@ -72,6 +97,33 @@ export default function LeaderboardPage() {
         </div>
       </div>
 
+      {viewMode === 'branches' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {branches.map((b, idx) => (
+            <div key={b.branch} className="glass rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-lg font-extrabold text-white">{b.branch}</span>
+                <span className="font-mono text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">
+                  #{idx + 1} Branch
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs text-zinc-400">
+                <span>Average Elo</span>
+                <span className="font-mono font-bold text-emerald-400 text-base">{b.avgElo}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs text-zinc-400">
+                <span>Total Players</span>
+                <span className="font-mono text-white">{b.totalPlayers}</span>
+              </div>
+              {b.topPlayer && (
+                <div className="pt-2 border-t border-white/10 text-xs text-zinc-300">
+                  Top: <span className="font-semibold text-white">{b.topPlayer.name}</span> ({b.topPlayer.elo})
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
       <div className="glass rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -120,6 +172,7 @@ export default function LeaderboardPage() {
           </table>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -7,6 +7,23 @@ const rooms = new Map(); // roomCode -> roomState
 const quickMatchQueues = new Map(); // timeControl -> [{ socket, user }]
 const tournamentQueues = new Map(); // tournamentId -> [{ socket, user }]
 
+export function getLiveGames() {
+  const active = [];
+  for (const r of rooms.values()) {
+    if (r.status === 'active' && r.white && r.black) {
+      active.push({
+        roomCode: r.roomCode,
+        timeControl: r.timeControl,
+        whiteName: r.white.name,
+        whiteElo: r.white.elo,
+        blackName: r.black.name,
+        blackElo: r.black.elo,
+      });
+    }
+  }
+  return active;
+}
+
 function parseTimeControl(tc) {
   const [mins, inc] = (tc || '3+2').split('+').map(Number);
   return {
@@ -422,6 +439,35 @@ export function initSocketManager(io) {
       } else if (room.black?.userId === userId) {
         endGame(io, room, '1-0', 'resignation');
       }
+    });
+
+    socket.on('offer_draw', ({ roomCode, userId }) => {
+      const room = rooms.get(roomCode);
+      if (!room || room.status !== 'active') return;
+      socket.to(roomCode).emit('draw_offered', { fromUserId: userId });
+    });
+
+    socket.on('accept_draw', ({ roomCode }) => {
+      const room = rooms.get(roomCode);
+      if (!room || room.status !== 'active') return;
+      endGame(io, room, '1/2-1/2', 'agreement');
+    });
+
+    socket.on('rematch', ({ roomCode, user }) => {
+      const oldRoom = rooms.get(roomCode);
+      if (!oldRoom) return;
+      const newRoom = createRoom({ timeControl: oldRoom.timeControl });
+      newRoom.white = {
+        userId: user.id,
+        username: user.username,
+        name: user.name,
+        elo: user.elo,
+        socketId: socket.id,
+        connected: true,
+      };
+      socket.join(newRoom.roomCode);
+      socket.emit('room_joined', serializeRoom(newRoom));
+      socket.to(roomCode).emit('rematch_created', { roomCode: newRoom.roomCode });
     });
 
     socket.on('disconnect', () => {

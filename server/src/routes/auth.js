@@ -25,7 +25,13 @@ export function authMiddleware(req, res, next) {
 
 function sanitizeUser(u) {
   const { passwordHash, ...safe } = u;
-  return safe;
+  return {
+    ...safe,
+    puzzleRating: safe.puzzleRating ?? 500,
+    puzzleStreak: safe.puzzleStreak ?? 0,
+    learningRating: safe.learningRating ?? 500,
+    completedLessons: safe.completedLessons ?? [],
+  };
 }
 
 async function handleSignup(req, res) {
